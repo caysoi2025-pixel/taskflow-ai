@@ -1,0 +1,3066 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1.0" />
+    <title>TaskFlow – Quản lý công việc</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet" />
+    <style>
+        /* ─── TOKENS ─────────────────────────────────────────── */
+        :root {
+            --bg: #070a14;
+            --surface: #0f1220;
+            --surface2: #161a2e;
+            --surface3: #1e2340;
+            --border: rgba(255, 255, 255, .07);
+            --border2: rgba(255, 255, 255, .12);
+            --acc: #7c5cfc;
+            --acc2: #a78bfa;
+            --acc3: #c4b5fd;
+            --glow: rgba(124, 92, 252, .4);
+            --glow2: rgba(124, 92, 252, .15);
+            --green: #10d9a0;
+            --green-bg: rgba(16, 217, 160, .12);
+            --yellow: #f59e0b;
+            --yellow-bg: rgba(245, 158, 11, .12);
+            --red: #fb7185;
+            --red-bg: rgba(251, 113, 133, .12);
+            --blue: #60a5fa;
+            --blue-bg: rgba(96, 165, 250, .12);
+            --txt: #e2e8f8;
+            --txt2: rgba(226, 232, 248, .55);
+            --txt3: rgba(226, 232, 248, .28);
+            --r: 18px;
+            --r2: 12px;
+            --r3: 8px;
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0
+        }
+
+        html {
+            scroll-behavior: smooth
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: var(--bg);
+            color: var(--txt);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            background-image:
+                radial-gradient(ellipse 80% 50% at 20% -10%, rgba(124, 92, 252, .18), transparent),
+                radial-gradient(ellipse 60% 40% at 80% 100%, rgba(167, 139, 250, .1), transparent);
+        }
+
+        /* ─── SCROLLBAR ─────────────────────────────────────── */
+        ::-webkit-scrollbar {
+            width: 5px
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--surface3);
+            border-radius: 4px
+        }
+
+        /* ─── HEADER ─────────────────────────────────────────── */
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 28px;
+            background: rgba(7, 10, 20, .8);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(20px);
+            position: sticky;
+            top: 0;
+            z-index: 200;
+            gap: 16px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            font-weight: 800;
+            font-size: 1.15rem;
+            background: linear-gradient(135deg, var(--acc), var(--acc3));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            flex-shrink: 0;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--acc), var(--acc2));
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 16px var(--glow);
+            flex-shrink: 0;
+        }
+
+        .logo-icon svg {
+            width: 18px;
+            height: 18px
+        }
+
+        /* tabs */
+        .tabs {
+            display: flex;
+            gap: 2px;
+            background: var(--surface2);
+            border-radius: 14px;
+            padding: 4px;
+            border: 1px solid var(--border);
+        }
+
+        .tab-btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            font-size: .85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .2s;
+            color: var(--txt2);
+            background: transparent;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+        }
+
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--acc), var(--acc2));
+            color: #fff;
+            box-shadow: 0 0 18px var(--glow);
+        }
+
+        .tab-btn:not(.active):hover {
+            color: var(--txt);
+            background: var(--surface3)
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-shrink: 0;
+        }
+
+        .hdr-date {
+            font-size: .78rem;
+            color: var(--txt2);
+            font-weight: 500;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            padding: 6px 14px;
+            border-radius: 10px;
+        }
+
+        /* ─── MAIN ───────────────────────────────────────────── */
+        main {
+            flex: 1;
+            padding: 28px 24px;
+            max-width: 920px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        /* ─── VIEWS ─────────────────────────────────────────── */
+        .view {
+            display: none;
+            animation: fadein .35s cubic-bezier(.4, 0, .2, 1)
+        }
+
+        .view.active {
+            display: block
+        }
+
+        @keyframes fadein {
+            from {
+                opacity: 0;
+                transform: translateY(10px)
+            }
+
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        /* ─── TODAY HEADER ─────────────────────────────────── */
+        .page-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: 24px;
+            gap: 20px;
+        }
+
+        .page-top-left h1 {
+            font-size: 1.95rem;
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: -.02em;
+        }
+
+        .page-top-left h1 .grad {
+            background: linear-gradient(135deg, var(--acc), var(--acc3));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .page-top-left .sub {
+            font-size: .82rem;
+            color: var(--txt2);
+            margin-top: 5px;
+            font-weight: 500;
+        }
+
+        /* progress ring + bar */
+        .prog-block {
+            margin-top: 14px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .prog-ring {
+            position: relative;
+            width: 54px;
+            height: 54px;
+            flex-shrink: 0
+        }
+
+        .prog-ring svg {
+            transform: rotate(-90deg)
+        }
+
+        .prog-ring .track {
+            fill: none;
+            stroke: var(--surface3);
+            stroke-width: 5
+        }
+
+        .prog-ring .fill {
+            fill: none;
+            stroke: url(#ringGrad);
+            stroke-width: 5;
+            stroke-linecap: round;
+            transition: stroke-dashoffset .6s cubic-bezier(.4, 0, .2, 1);
+        }
+
+        .prog-ring .pct {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: .65rem;
+            font-weight: 700;
+            color: var(--acc3);
+        }
+
+        .prog-bar-wrap {
+            flex: 1;
+            min-width: 0
+        }
+
+        .prog-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: .72rem;
+            color: var(--txt2);
+            margin-bottom: 7px;
+            font-weight: 500;
+        }
+
+        .prog-bar {
+            height: 5px;
+            background: var(--surface3);
+            border-radius: 10px;
+            overflow: hidden
+        }
+
+        .prog-fill {
+            height: 100%;
+            border-radius: 10px;
+            background: linear-gradient(90deg, var(--acc), var(--green));
+            transition: width .55s cubic-bezier(.4, 0, .2, 1);
+        }
+
+        /* ─── STATS CARDS ───────────────────────────────────── */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+            margin-bottom: 22px;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 16px 18px;
+            transition: transform .2s, border-color .2s;
+            cursor: default;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, var(--c1, transparent) 0%, transparent 60%);
+            opacity: .07;
+            pointer-events: none;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            border-color: var(--border2)
+        }
+
+        .stat-card .slabel {
+            font-size: .72rem;
+            color: var(--txt2);
+            font-weight: 500;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: .05em
+        }
+
+        .stat-card .svalue {
+            font-size: 2rem;
+            font-weight: 800;
+            line-height: 1
+        }
+
+        .stat-card .sicon {
+            font-size: 1.4rem;
+            position: absolute;
+            right: 16px;
+            top: 16px;
+            opacity: .45
+        }
+
+        .stat-total .svalue {
+            color: var(--blue)
+        }
+
+        .stat-total {
+            --c1: var(--blue)
+        }
+
+        .stat-done .svalue {
+            color: var(--green)
+        }
+
+        .stat-done {
+            --c1: var(--green)
+        }
+
+        .stat-inprog .svalue {
+            color: var(--yellow)
+        }
+
+        .stat-inprog {
+            --c1: var(--yellow)
+        }
+
+        .stat-todo .svalue {
+            color: var(--txt2)
+        }
+
+        .stat-todo {
+            --c1: transparent
+        }
+
+        /* ─── ADD BAR ───────────────────────────────────────── */
+        .add-section {
+            margin-bottom: 20px
+        }
+
+        .add-row {
+            display: flex;
+            gap: 8px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 6px 6px 6px 16px;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        .add-row:focus-within {
+            border-color: var(--acc);
+            box-shadow: 0 0 0 3px var(--glow2);
+        }
+
+        .add-row input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--txt);
+            font-family: 'Inter', sans-serif;
+            font-size: .9rem;
+            outline: none;
+            min-width: 0;
+        }
+
+        .add-row input::placeholder {
+            color: var(--txt3)
+        }
+
+        .add-meta {
+            display: flex;
+            gap: 6px;
+            align-items: center
+        }
+
+        .priority-sel {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: var(--r3);
+            color: var(--txt2);
+            font-family: 'Inter', sans-serif;
+            font-size: .78rem;
+            font-weight: 600;
+            padding: 6px 10px;
+            cursor: pointer;
+            outline: none;
+            transition: border-color .2s;
+        }
+
+        .priority-sel:hover {
+            border-color: var(--border2)
+        }
+
+        option {
+            background: var(--surface2)
+        }
+
+        .btn-add {
+            background: linear-gradient(135deg, var(--acc), var(--acc2));
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            font-size: .85rem;
+            font-weight: 700;
+            padding: 10px 22px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all .2s;
+            box-shadow: 0 0 14px var(--glow);
+        }
+
+        .btn-add:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 0 22px var(--glow)
+        }
+
+        .btn-add:active {
+            transform: none
+        }
+
+        /* ─── FILTER ROW ─────────────────────────────────────── */
+        .filter-row {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .filter-pill {
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: .75rem;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--txt2);
+            font-family: 'Inter', sans-serif;
+            transition: all .2s;
+        }
+
+        .filter-pill:hover {
+            color: var(--txt);
+            border-color: var(--border2)
+        }
+
+        .filter-pill.active {
+            background: var(--acc);
+            border-color: var(--acc);
+            color: #fff;
+            box-shadow: 0 0 10px var(--glow);
+        }
+
+        /* ─── TASK ITEMS ─────────────────────────────────────── */
+        .task-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .task-item {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--r);
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all .22s;
+            position: relative;
+            overflow: hidden;
+            cursor: default;
+        }
+
+        .task-item:hover {
+            border-color: var(--border2);
+            transform: translateX(3px);
+            box-shadow: 0 4px 24px rgba(0, 0, 0, .3);
+        }
+
+        .task-item.completed {
+            opacity: .65
+        }
+
+        .task-item .priority-stripe {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            border-radius: 3px 0 0 3px;
+        }
+
+        .task-item.p-high .priority-stripe {
+            background: var(--red)
+        }
+
+        .task-item.p-medium .priority-stripe {
+            background: var(--yellow)
+        }
+
+        .task-item.p-low .priority-stripe {
+            background: var(--green)
+        }
+
+        /* checkbox */
+        .check-wrap {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 2px solid var(--border2);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all .2s;
+            background: transparent;
+        }
+
+        .check-wrap:hover {
+            border-color: var(--green);
+            box-shadow: 0 0 8px rgba(16, 217, 160, .3)
+        }
+
+        .check-wrap.done {
+            background: linear-gradient(135deg, var(--green), #06b6d4);
+            border-color: transparent;
+            box-shadow: 0 0 10px rgba(16, 217, 160, .4);
+        }
+
+        .check-wrap.done::after {
+            content: '✓';
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800
+        }
+
+        /* text block */
+        .task-body {
+            flex: 1;
+            min-width: 0
+        }
+
+        .task-text {
+            font-size: .9rem;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: all .2s;
+        }
+
+        .task-text.done {
+            text-decoration: line-through;
+            color: var(--txt2)
+        }
+
+        .task-meta {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 4px;
+        }
+
+        .task-time-label {
+            font-size: .7rem;
+            color: var(--txt3);
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .priority-tag {
+            font-size: .62rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 20px;
+            text-transform: uppercase;
+            letter-spacing: .04em;
+        }
+
+        .tag-high {
+            background: var(--red-bg);
+            color: var(--red)
+        }
+
+        .tag-medium {
+            background: var(--yellow-bg);
+            color: var(--yellow)
+        }
+
+        .tag-low {
+            background: var(--green-bg);
+            color: var(--green)
+        }
+
+        .tag-none {
+            display: none
+        }
+
+        /* status badge */
+        .status-badge {
+            padding: 5px 13px;
+            border-radius: 20px;
+            font-size: .72rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all .2s;
+            white-space: nowrap;
+            border: none;
+            font-family: 'Inter', sans-serif;
+            letter-spacing: .01em;
+            flex-shrink: 0;
+        }
+
+        .s-todo {
+            background: var(--surface2);
+            color: var(--txt2);
+            border: 1px solid var(--border)
+        }
+
+        .s-inprog {
+            background: var(--yellow-bg);
+            color: var(--yellow)
+        }
+
+        .s-done {
+            background: var(--green-bg);
+            color: var(--green)
+        }
+
+        .s-blocked {
+            background: var(--red-bg);
+            color: var(--red)
+        }
+
+        .status-badge:hover {
+            transform: scale(1.05)
+        }
+
+        /* delete */
+        .btn-del {
+            background: transparent;
+            border: none;
+            color: var(--txt3);
+            cursor: pointer;
+            font-size: .95rem;
+            line-height: 1;
+            opacity: 0;
+            transition: all .2s;
+            padding: 4px;
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+
+        .task-item:hover .btn-del {
+            opacity: 1
+        }
+
+        .btn-del:hover {
+            color: var(--red);
+            background: var(--red-bg)
+        }
+
+        /* ─── EMPTY STATE ─────────────────────────────────────── */
+        .empty {
+            text-align: center;
+            padding: 64px 24px;
+            color: var(--txt2);
+        }
+
+        .empty-icon {
+            font-size: 3.5rem;
+            margin-bottom: 14px;
+            opacity: .35;
+            animation: float 3s ease-in-out infinite
+        }
+
+        @keyframes float {
+
+            0%,
+            100% {
+                transform: translateY(0)
+            }
+
+            50% {
+                transform: translateY(-8px)
+            }
+        }
+
+        .empty h3 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: var(--txt)
+        }
+
+        .empty p {
+            font-size: .83rem;
+            line-height: 1.6
+        }
+
+        /* ─── CALENDAR ─────────────────────────────────────── */
+
+        /* Month summary strip */
+        .cal-summary {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .cal-sum-card {
+            flex: 1;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .cal-sum-icon {
+            font-size: 1.25rem;
+            opacity: .8;
+        }
+
+        .cal-sum-label {
+            font-size: .7rem;
+            color: var(--txt2);
+            font-weight: 500;
+        }
+
+        .cal-sum-val {
+            font-size: 1.35rem;
+            font-weight: 800;
+            line-height: 1;
+        }
+
+        .csv-total .cal-sum-val {
+            color: var(--blue);
+        }
+
+        .csv-done .cal-sum-val {
+            color: var(--green);
+        }
+
+        .csv-pend .cal-sum-val {
+            color: var(--yellow);
+        }
+
+        .csv-days .cal-sum-val {
+            color: var(--acc2);
+        }
+
+        /* Two-column wrapper */
+        .cal-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .cal-layout {
+            display: grid;
+            grid-template-columns: 1fr 380px;
+            gap: 16px;
+            align-items: start;
+        }
+
+        @media(max-width: 820px) {
+            .cal-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* Calendar card */
+        .cal-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 22px;
+            box-shadow: 0 8px 40px rgba(0, 0, 0, .4);
+        }
+
+        .cal-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .cal-month-label h2 {
+            font-size: 1.25rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--acc), var(--acc3));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .cal-month-label .cal-year {
+            font-size: .75rem;
+            color: var(--txt2);
+            font-weight: 500;
+            margin-top: 2px;
+        }
+
+        .cal-nav-btns {
+            display: flex;
+            gap: 6px;
+        }
+
+        .cal-nav-btn {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            width: 34px;
+            height: 34px;
+            color: var(--txt);
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all .2s;
+        }
+
+        .cal-nav-btn:hover {
+            background: var(--acc);
+            border-color: var(--acc);
+            box-shadow: 0 0 12px var(--glow);
+        }
+
+        .cal-today-btn {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 0 12px;
+            height: 34px;
+            color: var(--acc2);
+            font-size: .77rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all .2s;
+        }
+
+        .cal-today-btn:hover {
+            background: var(--acc);
+            color: #fff;
+            border-color: var(--acc);
+        }
+
+        /* Day-of-week headers */
+        .cal-days-header {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            margin-bottom: 6px;
+        }
+
+        .cal-dh {
+            text-align: center;
+            font-size: .66rem;
+            font-weight: 700;
+            color: var(--txt3);
+            padding: 5px 0;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+
+        .cal-dh:first-child {
+            color: rgba(251, 113, 133, .6);
+        }
+
+        .cal-dh:last-child {
+            color: rgba(96, 165, 250, .6);
+        }
+
+        /* Grid */
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 3px;
+        }
+
+        /* Week rows: highlight hovered row */
+        .cal-grid:has(.cal-cell:nth-child(7n+1):hover) .cal-cell,
+        .cal-week-row:hover .cal-cell {
+            background: var(--surface2);
+        }
+
+        .cal-cell {
+            aspect-ratio: 1;
+            border-radius: 11px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            transition: all .15s;
+            position: relative;
+            font-size: .84rem;
+            font-weight: 500;
+            user-select: none;
+        }
+
+        .cal-cell:hover:not(.today) {
+            background: var(--surface3);
+        }
+
+        .cal-cell.other {
+            color: var(--txt3);
+            pointer-events: none;
+        }
+
+        .cal-cell.today {
+            background: linear-gradient(135deg, var(--acc), var(--acc2));
+            color: #fff;
+            font-weight: 800;
+            box-shadow: 0 0 20px var(--glow);
+        }
+
+        .cal-cell.selected:not(.today) {
+            background: rgba(124, 92, 252, .22);
+            outline: 1.5px solid var(--acc);
+        }
+
+        .cal-cell.sunday:not(.today):not(.other) {
+            color: rgba(251, 113, 133, .85);
+        }
+
+        .cal-cell.saturday:not(.today):not(.other) {
+            color: rgba(96, 165, 250, .85);
+        }
+
+        /* Color tints for days with tasks */
+        .cal-cell.has-all-done:not(.today):not(.other) {
+            background: rgba(16, 217, 160, .08);
+        }
+
+        .cal-cell.has-pending:not(.today):not(.other) {
+            background: rgba(245, 158, 11, .07);
+        }
+
+        .cal-cell.has-blocked:not(.today):not(.other) {
+            background: rgba(251, 113, 133, .07);
+        }
+
+        /* Task bar at bottom of cell */
+        .cal-bar {
+            position: absolute;
+            bottom: 5px;
+            left: 10%;
+            right: 10%;
+            height: 3px;
+            border-radius: 3px;
+        }
+
+        .bar-green {
+            background: var(--green);
+        }
+
+        .bar-yellow {
+            background: var(--yellow);
+        }
+
+        .bar-red {
+            background: var(--red);
+        }
+
+        .bar-gray {
+            background: var(--txt3);
+        }
+
+        /* Small dots for today cell */
+        .cal-dots {
+            display: flex;
+            gap: 3px;
+            align-items: center;
+        }
+
+        .cal-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+        }
+
+        .dot-green {
+            background: var(--green);
+        }
+
+        .dot-yellow {
+            background: var(--yellow);
+        }
+
+        .dot-red {
+            background: var(--red);
+        }
+
+        .dot-gray {
+            background: rgba(255, 255, 255, .5);
+        }
+
+        /* Task count inside each day */
+        .cal-count {
+            font-size: .56rem;
+            font-weight: 800;
+            color: var(--txt2);
+            line-height: 1;
+        }
+
+        .cal-cell.today .cal-count {
+            color: rgba(255, 255, 255, .75);
+        }
+
+        /* ─── DAY PANEL (right column) ───────────────────── */
+        .day-panel-col {
+            position: sticky;
+            top: 76px;
+        }
+
+        .day-panel-placeholder {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            padding: 40px 24px;
+            text-align: center;
+            color: var(--txt3);
+        }
+
+        .day-panel-placeholder .ph-icon {
+            font-size: 2.5rem;
+            display: block;
+            margin-bottom: 12px;
+            opacity: .3;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .day-panel-placeholder p {
+            font-size: .84rem;
+            line-height: 1.6;
+        }
+
+        .day-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            overflow: hidden;
+            animation: fadein .25s cubic-bezier(.4, 0, .2, 1);
+        }
+
+        /* Date banner */
+        .dp-banner {
+            padding: 18px 20px 14px;
+            background: linear-gradient(135deg, rgba(124, 92, 252, .18), rgba(167, 139, 250, .08));
+            border-bottom: 1px solid var(--border);
+        }
+
+        .dp-banner-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 10px;
+        }
+
+        .dp-date-label {
+            font-size: 1rem;
+            font-weight: 800;
+        }
+
+        .dp-badge-today {
+            font-size: .68rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, var(--acc), var(--acc2));
+            color: #fff;
+            padding: 3px 10px;
+            border-radius: 20px;
+        }
+
+        .dp-badge-past {
+            font-size: .68rem;
+            font-weight: 600;
+            color: var(--txt2);
+        }
+
+        /* mini stats in banner */
+        .dp-mini-stats {
+            display: flex;
+            gap: 10px;
+        }
+
+        .dp-ms {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: .72rem;
+            font-weight: 600;
+        }
+
+        .dp-ms-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+        }
+
+        .dp-prog-bar {
+            height: 4px;
+            background: var(--surface3);
+            border-radius: 4px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .dp-prog-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--acc), var(--green));
+            border-radius: 4px;
+            transition: width .5s;
+        }
+
+        /* Add bar */
+        .dp-add {
+            display: flex;
+            gap: 6px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .dp-add input {
+            flex: 1;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 8px 12px;
+            color: var(--txt);
+            font-family: 'Inter', sans-serif;
+            font-size: .84rem;
+            outline: none;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        .dp-add input:focus {
+            border-color: var(--acc);
+            box-shadow: 0 0 0 2px var(--glow2);
+        }
+
+        .dp-add input::placeholder {
+            color: var(--txt3);
+        }
+
+        .dp-add-btn {
+            background: linear-gradient(135deg, var(--acc), var(--acc2));
+            border: none;
+            border-radius: 9px;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            font-size: .8rem;
+            font-weight: 700;
+            padding: 8px 14px;
+            cursor: pointer;
+            transition: all .2s;
+            white-space: nowrap;
+        }
+
+        .dp-add-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 0 12px var(--glow);
+        }
+
+        /* Task list in panel */
+        .dp-task-list {
+            padding: 10px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 380px;
+            overflow-y: auto;
+        }
+
+        .dp-task {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 11px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all .18s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .dp-task:hover {
+            border-color: var(--border2);
+            transform: translateX(2px);
+        }
+
+        .dp-task .priority-stripe {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            border-radius: 3px 0 0 3px;
+        }
+
+        .dp-task.p-high .priority-stripe {
+            background: var(--red);
+        }
+
+        .dp-task.p-medium .priority-stripe {
+            background: var(--yellow);
+        }
+
+        .dp-task.p-low .priority-stripe {
+            background: var(--green);
+        }
+
+        .dp-task.completed {
+            opacity: .6;
+        }
+
+        .dp-check {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid var(--border2);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            transition: all .18s;
+        }
+
+        .dp-check:hover {
+            border-color: var(--green);
+        }
+
+        .dp-check.done {
+            background: linear-gradient(135deg, var(--green), #06b6d4);
+            border-color: transparent;
+        }
+
+        .dp-check.done::after {
+            content: '✓';
+            color: #fff;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .dp-task-body {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .dp-task-text {
+            font-size: .84rem;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .dp-task-text.done {
+            text-decoration: line-through;
+            color: var(--txt2);
+        }
+
+        .dp-task-time {
+            font-size: .68rem;
+            color: var(--txt3);
+            margin-top: 2px;
+        }
+
+        .dp-status-btn {
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: .68rem;
+            font-weight: 700;
+            cursor: pointer;
+            border: none;
+            font-family: 'Inter', sans-serif;
+            flex-shrink: 0;
+            transition: transform .15s;
+        }
+
+        .dp-status-btn:hover {
+            transform: scale(1.07);
+        }
+
+        .dp-del {
+            background: transparent;
+            border: none;
+            color: var(--txt3);
+            cursor: pointer;
+            font-size: .85rem;
+            opacity: 0;
+            transition: all .15s;
+            padding: 3px;
+            border-radius: 5px;
+            flex-shrink: 0;
+        }
+
+        .dp-task:hover .dp-del {
+            opacity: 1;
+        }
+
+        .dp-del:hover {
+            color: var(--red);
+            background: var(--red-bg);
+        }
+
+        .dp-empty {
+            padding: 32px 20px;
+            text-align: center;
+            color: var(--txt2);
+            font-size: .84rem;
+        }
+
+        .dp-empty .dp-empty-icon {
+            font-size: 2rem;
+            display: block;
+            margin-bottom: 8px;
+            opacity: .35;
+        }
+
+        /* Legend */
+        .cal-legend {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: .68rem;
+            color: var(--txt2);
+            font-weight: 500;
+        }
+
+        .legend-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .cal-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 28px;
+            box-shadow: 0 12px 50px rgba(0, 0, 0, .5);
+        }
+
+        .cal-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 26px;
+        }
+
+        .cal-month-label h2 {
+            font-size: 1.3rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--acc), var(--acc3));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .cal-month-label .cal-year {
+            font-size: .78rem;
+            color: var(--txt2);
+            font-weight: 500;
+            margin-top: 2px;
+        }
+
+        .cal-nav-btns {
+            display: flex;
+            gap: 8px
+        }
+
+        .cal-nav-btn {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            width: 36px;
+            height: 36px;
+            color: var(--txt);
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all .2s;
+        }
+
+        .cal-nav-btn:hover {
+            background: var(--acc);
+            border-color: var(--acc);
+            box-shadow: 0 0 12px var(--glow);
+        }
+
+        .cal-today-btn {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0 14px;
+            height: 36px;
+            color: var(--acc2);
+            font-size: .78rem;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'Inter', sans-serif;
+            transition: all .2s;
+        }
+
+        .cal-today-btn:hover {
+            background: var(--acc);
+            color: #fff;
+            border-color: var(--acc)
+        }
+
+        .cal-days-header {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            margin-bottom: 8px;
+        }
+
+        .cal-dh {
+            text-align: center;
+            font-size: .69rem;
+            font-weight: 700;
+            color: var(--txt3);
+            padding: 6px 0;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+        }
+
+        .cal-dh:first-child {
+            color: rgba(251, 113, 133, .6)
+        }
+
+        .cal-dh:last-child {
+            color: rgba(96, 165, 250, .6)
+        }
+
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px
+        }
+
+        .cal-cell {
+            aspect-ratio: 1;
+            border-radius: 13px;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            transition: all .18s;
+            position: relative;
+            font-size: .87rem;
+            font-weight: 500;
+        }
+
+        .cal-cell:hover {
+            background: var(--surface3)
+        }
+
+        .cal-cell.other {
+            color: var(--txt3)
+        }
+
+        .cal-cell.today {
+            background: linear-gradient(135deg, var(--acc), var(--acc2));
+            color: #fff;
+            font-weight: 800;
+            box-shadow: 0 0 22px var(--glow), 0 0 6px var(--glow);
+        }
+
+        .cal-cell.selected:not(.today) {
+            background: rgba(124, 92, 252, .18);
+            outline: 1.5px solid var(--acc);
+        }
+
+        .cal-cell.sunday:not(.today):not(.other) {
+            color: rgba(251, 113, 133, .8)
+        }
+
+        .cal-cell.saturday:not(.today):not(.other) {
+            color: rgba(96, 165, 250, .8)
+        }
+
+        .cal-dots {
+            display: flex;
+            gap: 3px;
+            align-items: center
+        }
+
+        .cal-dot {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%
+        }
+
+        .dot-green {
+            background: var(--green)
+        }
+
+        .dot-yellow {
+            background: var(--yellow)
+        }
+
+        .dot-red {
+            background: var(--red)
+        }
+
+        .dot-gray {
+            background: var(--txt3)
+        }
+
+        /* task count bubble on cell */
+        .task-count-bubble {
+            position: absolute;
+            top: 4px;
+            right: 5px;
+            font-size: .52rem;
+            font-weight: 800;
+            background: var(--acc);
+            color: #fff;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .cal-cell.today .task-count-bubble {
+            background: rgba(255, 255, 255, .3)
+        }
+
+        /* day detail panel */
+        .day-panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            padding: 24px;
+            animation: fadein .3s cubic-bezier(.4, 0, .2, 1);
+        }
+
+        .day-panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .day-panel-head h3 {
+            font-size: 1.05rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .dp-count {
+            background: linear-gradient(135deg, var(--acc), var(--acc2));
+            color: #fff;
+            font-size: .68rem;
+            font-weight: 700;
+            padding: 2px 10px;
+            border-radius: 20px;
+        }
+
+        .day-prog {
+            display: flex;
+            align-items: center;
+            gap: 10px
+        }
+
+        .day-prog-bar {
+            width: 100px;
+            height: 5px;
+            background: var(--surface3);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .day-prog-fill {
+            height: 100%;
+            border-radius: 10px;
+            background: linear-gradient(90deg, var(--acc), var(--green));
+            transition: width .5s;
+        }
+
+        .day-prog-pct {
+            font-size: .72rem;
+            color: var(--acc2);
+            font-weight: 700;
+            min-width: 32px
+        }
+
+        .day-add {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 5px 5px 5px 14px;
+            transition: border-color .2s, box-shadow .2s;
+        }
+
+        .day-add:focus-within {
+            border-color: var(--acc);
+            box-shadow: 0 0 0 3px var(--glow2)
+        }
+
+        .day-add input {
+            flex: 1;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--txt);
+            font-family: 'Inter', sans-serif;
+            font-size: .86rem;
+        }
+
+        .day-add input::placeholder {
+            color: var(--txt3)
+        }
+
+        .btn-add-sm {
+            background: linear-gradient(135deg, var(--acc), var(--acc2));
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            font-size: .8rem;
+            font-weight: 700;
+            padding: 8px 16px;
+            cursor: pointer;
+            transition: all .2s;
+        }
+
+        .btn-add-sm:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 0 14px var(--glow)
+        }
+
+        .day-empty {
+            text-align: center;
+            padding: 32px;
+            color: var(--txt2);
+            font-size: .85rem;
+        }
+
+        .day-empty span {
+            font-size: 1.8rem;
+            display: block;
+            margin-bottom: 8px;
+            opacity: .4
+        }
+
+        /* ─── STATUS MODAL ─────────────────────────────────── */
+        .overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .65);
+            z-index: 500;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(8px);
+        }
+
+        .overlay.open {
+            display: flex
+        }
+
+        .modal {
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            border-radius: 22px;
+            padding: 28px;
+            width: 360px;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, .6);
+            animation: popin .22s cubic-bezier(.34, 1.56, .64, 1);
+        }
+
+        @keyframes popin {
+            from {
+                opacity: 0;
+                transform: scale(.88)
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1)
+            }
+        }
+
+        .modal h4 {
+            font-size: 1rem;
+            font-weight: 700;
+            margin-bottom: 20px
+        }
+
+        .status-opts {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px
+        }
+
+        .sopt {
+            padding: 14px 12px;
+            border-radius: 13px;
+            cursor: pointer;
+            transition: all .18s;
+            text-align: center;
+            font-size: .82rem;
+            font-weight: 600;
+            border: 1.5px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .sopt:hover {
+            transform: scale(1.03)
+        }
+
+        .sopt.active {
+            border-color: var(--acc) !important;
+            box-shadow: 0 0 14px var(--glow)
+        }
+
+        .sopt-todo {
+            background: var(--surface2);
+            color: var(--txt2);
+            border-color: var(--border)
+        }
+
+        .sopt-inprog {
+            background: var(--yellow-bg);
+            color: var(--yellow)
+        }
+
+        .sopt-done {
+            background: var(--green-bg);
+            color: var(--green)
+        }
+
+        .sopt-blocked {
+            background: var(--red-bg);
+            color: var(--red)
+        }
+
+        .modal-btns {
+            display: flex;
+            gap: 8px;
+            margin-top: 20px
+        }
+
+        .btn-cancel {
+            flex: 1;
+            padding: 12px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--txt2);
+            font-family: 'Inter', sans-serif;
+            font-size: .86rem;
+            cursor: pointer;
+            transition: all .2s;
+        }
+
+        .btn-cancel:hover {
+            color: var(--txt);
+            border-color: var(--border2)
+        }
+
+        .btn-ok {
+            flex: 1;
+            padding: 12px;
+            background: linear-gradient(135deg, var(--acc), var(--acc2));
+            border: none;
+            border-radius: 12px;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            font-size: .86rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all .2s;
+            box-shadow: 0 0 14px var(--glow);
+        }
+
+        .btn-ok:hover {
+            transform: translateY(-1px)
+        }
+
+        /* ─── TOAST ─────────────────────────────────────────── */
+        .toast-wrap {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+
+        .toast {
+            background: var(--surface2);
+            border: 1px solid var(--border2);
+            border-radius: 13px;
+            padding: 12px 18px;
+            font-size: .83rem;
+            font-weight: 600;
+            color: var(--txt);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, .5);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideIn .3s cubic-bezier(.34, 1.56, .64, 1);
+        }
+
+        .toast.out {
+            animation: slideOut .3s ease forwards
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(60px)
+            }
+
+            to {
+                opacity: 1;
+                transform: none
+            }
+        }
+
+        @keyframes slideOut {
+            to {
+                opacity: 0;
+                transform: translateX(60px)
+            }
+        }
+
+        .toast .ti {
+            font-size: 1rem
+        }
+
+        /* ─── RESPONSIVE ─────────────────────────────────────── */
+        @media(max-width:640px) {
+            main {
+                padding: 16px 14px
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr)
+            }
+
+            .cal-cell {
+                border-radius: 9px;
+                font-size: .78rem
+            }
+
+            .page-top {
+                flex-direction: column
+            }
+
+            header {
+                flex-wrap: wrap;
+                padding: 12px 16px
+            }
+
+            .hdr-date {
+                display: none
+            }
+        }
+
+        /* ─── SYNC BUTTON ──────────────────────────────── */
+        .btn-sync {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 7px 14px;
+            color: var(--acc2);
+            font-family: 'Inter', sans-serif;
+            font-size: .78rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all .2s;
+            white-space: nowrap;
+        }
+
+        .btn-sync:hover {
+            background: var(--acc);
+            color: #fff;
+            border-color: var(--acc);
+            box-shadow: 0 0 12px var(--glow);
+        }
+
+        .btn-sync svg {
+            width: 14px;
+            height: 14px;
+            flex-shrink: 0;
+        }
+
+        /* ─── SYNC MODAL ──────────────────────────────── */
+        .sync-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, .7);
+            z-index: 600;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .sync-overlay.open {
+            display: flex;
+        }
+
+        .sync-modal {
+            background: var(--surface);
+            border: 1px solid var(--border2);
+            border-radius: 24px;
+            padding: 28px;
+            width: 480px;
+            max-width: 95vw;
+            box-shadow: 0 24px 80px rgba(0, 0, 0, .7);
+            animation: popin .22s cubic-bezier(.34, 1.56, .64, 1);
+        }
+
+        .sync-modal h4 {
+            font-size: 1.05rem;
+            font-weight: 800;
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sync-modal .sync-desc {
+            font-size: .8rem;
+            color: var(--txt2);
+            margin-bottom: 20px;
+            line-height: 1.55;
+        }
+
+        .sync-tabs {
+            display: flex;
+            gap: 4px;
+            background: var(--surface2);
+            border-radius: 12px;
+            padding: 4px;
+            margin-bottom: 20px;
+        }
+
+        .sync-tab {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 9px;
+            font-family: 'Inter', sans-serif;
+            font-size: .82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all .2s;
+            color: var(--txt2);
+            background: transparent;
+        }
+
+        .sync-tab.active {
+            background: var(--acc);
+            color: #fff;
+            box-shadow: 0 0 10px var(--glow);
+        }
+
+        .sync-panel {
+            display: none;
+        }
+
+        .sync-panel.active {
+            display: block;
+        }
+
+        .sync-action-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .sync-url-box {
+            flex: 1;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 9px;
+            padding: 9px 12px;
+            color: var(--txt2);
+            font-family: 'Inter', sans-serif;
+            font-size: .75rem;
+            outline: none;
+            word-break: break-all;
+            resize: none;
+            height: 72px;
+            transition: border-color .2s;
+        }
+
+        .sync-url-box:focus {
+            border-color: var(--acc);
+        }
+
+        .sync-btn {
+            background: linear-gradient(135deg, var(--acc), var(--acc2));
+            border: none;
+            border-radius: 10px;
+            color: #fff;
+            font-family: 'Inter', sans-serif;
+            font-size: .82rem;
+            font-weight: 700;
+            padding: 10px 18px;
+            cursor: pointer;
+            transition: all .2s;
+            white-space: nowrap;
+            align-self: flex-start;
+            box-shadow: 0 0 12px var(--glow);
+        }
+
+        .sync-btn:hover {
+            transform: translateY(-1px);
+        }
+
+        .sync-btn.secondary {
+            background: var(--surface2);
+            color: var(--txt);
+            border: 1px solid var(--border);
+            box-shadow: none;
+        }
+
+        .sync-btn.secondary:hover {
+            border-color: var(--border2);
+            box-shadow: none;
+        }
+
+        .sync-hint {
+            font-size: .74rem;
+            color: var(--txt2);
+            line-height: 1.55;
+            background: var(--surface2);
+            border-radius: 10px;
+            padding: 10px 14px;
+            margin-top: 4px;
+        }
+
+        .sync-hint strong {
+            color: var(--acc2);
+        }
+
+        .sync-divider {
+            border: none;
+            border-top: 1px solid var(--border);
+            margin: 18px 0;
+        }
+
+        .sync-close-row {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        .sync-stat-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .sync-stat {
+            flex: 1;
+            background: var(--surface2);
+            border-radius: 10px;
+            padding: 10px 14px;
+            text-align: center;
+        }
+
+        .sync-stat .sv {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--acc2);
+        }
+
+        .sync-stat .sl {
+            font-size: .68rem;
+            color: var(--txt2);
+            margin-top: 2px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- HEADER -->
+    <header>
+        <div class="logo">
+            <div class="logo-icon">
+                <svg viewBox="0 0 18 18" fill="none">
+                    <path d="M2 9h3l2.5-5 3 10 2.5-5H16" stroke="#fff" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round" />
+                </svg>
+            </div>
+            TaskFlow
+        </div>
+
+        <div class="tabs">
+            <button class="tab-btn active" id="tab-today" onclick="switchTab('today')">
+                <span>📋</span> Hôm nay
+            </button>
+            <button class="tab-btn" id="tab-cal" onclick="switchTab('cal')">
+                <span>📅</span> Lịch
+            </button>
+        </div>
+
+        <div class="header-right">
+            <div class="hdr-date" id="hdr-date"></div>
+            <button class="btn-sync" onclick="openSync()">
+                <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <path d="M1 7A6 6 0 0 1 11.5 3.5M13 7a6 6 0 0 1-10.5 3.5" />
+                    <path d="M11 1l.5 2.5-2.5.5M3 12.5l-.5-2.5 2.5-.5" />
+                </svg>
+                Đồng bộ
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN -->
+    <main>
+
+        <!-- ── TODAY ── -->
+        <div class="view active" id="view-today">
+
+            <!-- top -->
+            <div class="page-top">
+                <div class="page-top-left">
+                    <h1>Công việc <span class="grad">hôm nay</span></h1>
+                    <div class="sub" id="today-sub"></div>
+                    <div class="prog-block">
+                        <div class="prog-ring">
+                            <svg width="54" height="54" viewBox="0 0 54 54">
+                                <defs>
+                                    <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+                                        <stop offset="0%" stop-color="#7c5cfc" />
+                                        <stop offset="100%" stop-color="#10d9a0" />
+                                    </linearGradient>
+                                </defs>
+                                <circle class="track" cx="27" cy="27" r="22" />
+                                <circle class="fill" id="ring-fill" cx="27" cy="27" r="22" stroke-dasharray="138.2"
+                                    stroke-dashoffset="138.2" />
+                            </svg>
+                            <div class="pct" id="ring-pct">0%</div>
+                        </div>
+                        <div class="prog-bar-wrap">
+                            <div class="prog-label">
+                                <span>Tiến độ hôm nay</span>
+                                <span id="prog-label-pct">0 / 0 việc</span>
+                            </div>
+                            <div class="prog-bar">
+                                <div class="prog-fill" id="prog-fill" style="width:0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- stats -->
+            <div class="stats">
+                <div class="stat-card stat-total">
+                    <div class="sicon">📌</div>
+                    <div class="slabel">Tổng cộng</div>
+                    <div class="svalue" id="s-total">0</div>
+                </div>
+                <div class="stat-card stat-done">
+                    <div class="sicon">✅</div>
+                    <div class="slabel">Hoàn thành</div>
+                    <div class="svalue" id="s-done">0</div>
+                </div>
+                <div class="stat-card stat-inprog">
+                    <div class="sicon">⚡</div>
+                    <div class="slabel">Đang làm</div>
+                    <div class="svalue" id="s-inprog">0</div>
+                </div>
+                <div class="stat-card stat-todo">
+                    <div class="sicon">📎</div>
+                    <div class="slabel">Chưa làm</div>
+                    <div class="svalue" id="s-todo">0</div>
+                </div>
+            </div>
+
+            <!-- add bar -->
+            <div class="add-section">
+                <div class="add-row">
+                    <input type="text" id="task-inp" placeholder="✏️  Nhập công việc mới rồi nhấn Enter…"
+                        onkeydown="if(event.key==='Enter')addTask()" />
+                    <div class="add-meta">
+                        <select class="priority-sel" id="task-priority">
+                            <option value="none">🔘 Không ưu tiên</option>
+                            <option value="low">🟢 Thấp</option>
+                            <option value="medium">🟡 Trung bình</option>
+                            <option value="high">🔴 Cao</option>
+                        </select>
+                        <button class="btn-add" onclick="addTask()">+ Thêm</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- filter -->
+            <div class="filter-row">
+                <button class="filter-pill active" data-f="all" onclick="setFilter('all',this)">Tất cả</button>
+                <button class="filter-pill" data-f="todo" onclick="setFilter('todo',this)">Chưa làm</button>
+                <button class="filter-pill" data-f="inprog" onclick="setFilter('inprog',this)">Đang làm</button>
+                <button class="filter-pill" data-f="done" onclick="setFilter('done',this)">Hoàn thành</button>
+                <button class="filter-pill" data-f="blocked" onclick="setFilter('blocked',this)">Bị chặn</button>
+            </div>
+
+            <!-- task list -->
+            <div class="task-list" id="task-list"></div>
+
+        </div><!-- /today -->
+
+        <!-- ── CALENDAR ── -->
+        <div class="view" id="view-cal">
+            <div class="cal-wrap">
+
+                <!-- Month summary strip -->
+                <div class="cal-summary">
+                    <div class="cal-sum-card csv-total">
+                        <span class="cal-sum-icon">📌</span>
+                        <div>
+                            <div class="cal-sum-label">Tháng này</div>
+                            <div class="cal-sum-val" id="cs-total">0</div>
+                        </div>
+                    </div>
+                    <div class="cal-sum-card csv-done">
+                        <span class="cal-sum-icon">✅</span>
+                        <div>
+                            <div class="cal-sum-label">Hoàn thành</div>
+                            <div class="cal-sum-val" id="cs-done">0</div>
+                        </div>
+                    </div>
+                    <div class="cal-sum-card csv-pend">
+                        <span class="cal-sum-icon">⏳</span>
+                        <div>
+                            <div class="cal-sum-label">Còn lại</div>
+                            <div class="cal-sum-val" id="cs-pend">0</div>
+                        </div>
+                    </div>
+                    <div class="cal-sum-card csv-days">
+                        <span class="cal-sum-icon">📅</span>
+                        <div>
+                            <div class="cal-sum-label">Ngày có việc</div>
+                            <div class="cal-sum-val" id="cs-days">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2-column layout -->
+                <div class="cal-layout">
+
+                    <!-- LEFT: Calendar -->
+                    <div class="cal-card">
+                        <div class="cal-top">
+                            <div class="cal-month-label">
+                                <h2 id="cal-month-name"></h2>
+                                <div class="cal-year" id="cal-year-label"></div>
+                            </div>
+                            <div class="cal-nav-btns">
+                                <button class="cal-today-btn" onclick="jumpToday()">Hôm nay</button>
+                                <button class="cal-nav-btn" onclick="changeMonth(-1)">‹</button>
+                                <button class="cal-nav-btn" onclick="changeMonth(1)">›</button>
+                            </div>
+                        </div>
+                        <div class="cal-days-header">
+                            <div class="cal-dh">CN</div>
+                            <div class="cal-dh">T2</div>
+                            <div class="cal-dh">T3</div>
+                            <div class="cal-dh">T4</div>
+                            <div class="cal-dh">T5</div>
+                            <div class="cal-dh">T6</div>
+                            <div class="cal-dh">T7</div>
+                        </div>
+                        <div class="cal-grid" id="cal-grid"></div>
+                        <!-- Legend -->
+                        <div class="cal-legend">
+                            <div class="legend-item">
+                                <div class="legend-dot" style="background:var(--green)"></div>Xong hết
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-dot" style="background:var(--yellow)"></div>Còn việc
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-dot" style="background:var(--red)"></div>Bị chặn
+                            </div>
+                            <div class="legend-item">
+                                <div class="legend-dot" style="background:var(--acc)"></div>Hôm nay
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT: Day panel -->
+                    <div class="day-panel-col" id="day-panel-wrap">
+                        <div class="day-panel-placeholder">
+                            <span class="ph-icon">📅</span>
+                            <p>Chọn một ngày trên lịch<br />để xem hoặc thêm công việc</p>
+                        </div>
+                    </div>
+
+                </div><!-- /cal-layout -->
+            </div>
+        </div>
+
+    </main>
+
+    <!-- STATUS MODAL -->
+    <div class="overlay" id="overlay" onclick="if(event.target===this)closeModal()">
+        <div class="modal">
+            <h4>🏷️ &nbsp;Đổi trạng thái công việc</h4>
+            <div class="status-opts">
+                <div class="sopt sopt-todo" data-s="todo" onclick="pickStatus('todo')">⬜ Chưa làm</div>
+                <div class="sopt sopt-inprog" data-s="inprog" onclick="pickStatus('inprog')">🔄 Đang làm</div>
+                <div class="sopt sopt-done" data-s="done" onclick="pickStatus('done')">✅ Hoàn thành</div>
+                <div class="sopt sopt-blocked" data-s="blocked" onclick="pickStatus('blocked')">🚫 Bị chặn</div>
+            </div>
+            <div class="modal-btns">
+                <button class="btn-cancel" onclick="closeModal()">Hủy</button>
+                <button class="btn-ok" onclick="applyStatus()">Xác nhận</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST CONTAINER -->
+    <div class="toast-wrap" id="toast-wrap"></div>
+
+    <script>
+        /* ═══════════════════════════════════════════════
+           DATA
+        ═══════════════════════════════════════════════ */
+        const KEY = 'taskflow_v2';
+        let db = {};
+        function load() { try { db = JSON.parse(localStorage.getItem(KEY) || '{}') } catch { db = {} } }
+        function save() { localStorage.setItem(KEY, JSON.stringify(db)) }
+
+        const NOW = new Date('2026-03-10T08:55:56+07:00');
+        const TODAY_KEY = dk(NOW);
+
+        function dk(d) {
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+        }
+        function pad(n) { return String(n).padStart(2, '0') }
+
+        const M_VI = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6',
+            'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+        const D_VI = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+
+        function fmtLong(d) {
+            return `${D_VI[d.getDay()]}, ${d.getDate()} ${M_VI[d.getMonth()]} ${d.getFullYear()}`;
+        }
+
+        /* ═══════════════════════════════════════════════
+           STATUS / PRIORITY HELPERS
+        ═══════════════════════════════════════════════ */
+        const SL = { todo: 'Chưa làm', inprog: 'Đang làm', done: 'Hoàn thành', blocked: 'Bị chặn' };
+        const SC = { todo: 's-todo', inprog: 's-inprog', done: 's-done', blocked: 's-blocked' };
+        const DC = { todo: 'dot-gray', inprog: 'dot-yellow', done: 'dot-green', blocked: 'dot-red' };
+        const PRIOR_CLASS = { high: 'tag-high', medium: 'tag-medium', low: 'tag-low', none: 'tag-none' };
+        const PRIOR_LABEL = { high: '🔴 Cao', medium: '🟡 TB', low: '🟢 Thấp', none: '' };
+
+        function stats(tasks) {
+            const total = tasks.length, done = tasks.filter(t => t.status === 'done').length,
+                inprog = tasks.filter(t => t.status === 'inprog').length,
+                todo = tasks.filter(t => t.status === 'todo' || t.status === 'blocked').length,
+                pct = total ? Math.round(done / total * 100) : 0;
+            return { total, done, inprog, todo, pct };
+        }
+
+        /* ═══════════════════════════════════════════════
+           TODAY VIEW
+        ═══════════════════════════════════════════════ */
+        let todayFilter = 'all';
+
+        function renderToday() {
+            document.getElementById('hdr-date').textContent = fmtLong(NOW);
+            document.getElementById('today-sub').textContent = fmtLong(NOW);
+
+            const tasks = db[TODAY_KEY] || [];
+            const s = stats(tasks);
+
+            // stats
+            document.getElementById('s-total').textContent = s.total;
+            document.getElementById('s-done').textContent = s.done;
+            document.getElementById('s-inprog').textContent = s.inprog;
+            document.getElementById('s-todo').textContent = s.todo;
+
+            // progress
+            const pct = s.pct;
+            const circ = 2 * Math.PI * 22; // ~138.2
+            document.getElementById('ring-fill').style.strokeDashoffset = circ * (1 - pct / 100);
+            document.getElementById('ring-pct').textContent = pct + '%';
+            document.getElementById('prog-fill').style.width = pct + '%';
+            document.getElementById('prog-label-pct').textContent = `${s.done} / ${s.total} việc`;
+
+            renderTaskList(TODAY_KEY, 'task-list', tasks, todayFilter);
+        }
+
+        function renderTaskList(key, containerId, tasks, filter) {
+            const el = document.getElementById(containerId);
+            if (!el) return;
+            const filtered = filter === 'all' ? tasks : tasks.filter(t => t.status === filter);
+
+            if (!filtered.length) {
+                el.innerHTML = `<div class="empty">
+      <div class="empty-icon">${filter === 'done' ? '🎉' : '✨'}</div>
+      <h3>${filter === 'done' ? 'Chưa có việc nào hoàn thành' : 'Không có công việc nào'}</h3>
+      <p>${filter === 'all' ? 'Nhấn "+ Thêm" để bắt đầu ngày làm việc của bạn!' : 'Không có công việc khớp với bộ lọc này.'}</p>
+    </div>`;
+                return;
+            }
+
+            el.innerHTML = '';
+            filtered.forEach((t, ri) => {
+                const i = tasks.indexOf(t);
+                const div = document.createElement('div');
+                div.className = `task-item p-${t.priority || 'none'} ${t.status === 'done' ? 'completed' : ''}`;
+                div.style.animationDelay = (ri * 0.04) + 's';
+                div.innerHTML = `
+      <div class="priority-stripe"></div>
+      <div class="check-wrap ${t.status === 'done' ? 'done' : ''}" onclick="toggleDone('${key}',${i})"></div>
+      <div class="task-body">
+        <div class="task-text ${t.status === 'done' ? 'done' : ''}">${esc(t.text)}</div>
+        <div class="task-meta">
+          <span class="task-time-label">🕐 ${t.time || '--:--'}</span>
+          <span class="priority-tag ${PRIOR_CLASS[t.priority || 'none']}">${t.priority !== 'none' && t.priority ? PRIOR_LABEL[t.priority] : ''}</span>
+        </div>
+      </div>
+      <button class="status-badge ${SC[t.status] || 's-todo'}" onclick="openModal('${key}',${i})">${SL[t.status] || 'Chưa làm'}</button>
+      <button class="btn-del" onclick="deleteTask('${key}',${i})" title="Xóa">✕</button>
+    `;
+                el.appendChild(div);
+            });
+        }
+
+        function addTask() {
+            const inp = document.getElementById('task-inp');
+            const text = inp.value.trim();
+            if (!text) { inp.focus(); return; }
+            const priority = document.getElementById('task-priority').value;
+            if (!db[TODAY_KEY]) db[TODAY_KEY] = [];
+            const t = {
+                id: Date.now(), text, status: 'todo', priority,
+                time: `${pad(NOW.getHours())}:${pad(NOW.getMinutes())}`
+            };
+            db[TODAY_KEY].unshift(t);
+            save(); inp.value = '';
+            renderToday(); refreshCal();
+            showToast('✅', 'Đã thêm công việc!');
+        }
+
+        function deleteTask(key, i) {
+            db[key].splice(i, 1);
+            if (!db[key].length) delete db[key];
+            save(); renderToday(); refreshCal();
+            if (selDate && dk(selDate) === key) renderDayPanel(selDate);
+            showToast('🗑️', 'Đã xóa công việc');
+        }
+
+        function toggleDone(key, i) {
+            const t = db[key][i];
+            t.status = t.status === 'done' ? 'todo' : 'done';
+            save(); renderToday(); refreshCal();
+            if (selDate && dk(selDate) === key) renderDayPanel(selDate);
+            if (t.status === 'done') showToast('🎉', 'Hoàn thành! Tuyệt vời!');
+        }
+
+        function setFilter(f, btn) {
+            todayFilter = f;
+            document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            renderToday();
+        }
+
+        function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;') }
+
+        /* ═══════════════════════════════════════════════
+           MODAL
+        ═══════════════════════════════════════════════ */
+        let mKey = null, mIdx = null, mSel = null;
+
+        function openModal(key, i) {
+            mKey = key; mIdx = i;
+            const cur = (db[key][i] || {}).status || 'todo';
+            pickStatus(cur);
+            document.getElementById('overlay').classList.add('open');
+        }
+        function closeModal() {
+            document.getElementById('overlay').classList.remove('open');
+            mSel = null;
+        }
+        function pickStatus(s) {
+            mSel = s;
+            document.querySelectorAll('.sopt').forEach(el => {
+                el.classList.toggle('active', el.dataset.s === s);
+            });
+        }
+        function applyStatus() {
+            if (!mSel || mKey === null || mIdx === null) { closeModal(); return; }
+            db[mKey][mIdx].status = mSel;
+            save(); closeModal(); renderToday(); refreshCal();
+            if (selDate && dk(selDate) === mKey) renderDayPanel(selDate);
+            showToast('🏷️', `Trạng thái: ${SL[mSel]}`);
+        }
+
+        /* ═══════════════════════════════════════════════
+           TOAST
+        ═══════════════════════════════════════════════ */
+        function showToast(icon, msg) {
+            const wrap = document.getElementById('toast-wrap');
+            const div = document.createElement('div');
+            div.className = 'toast';
+            div.innerHTML = `<span class="ti">${icon}</span><span>${msg}</span>`;
+            wrap.appendChild(div);
+            setTimeout(() => { div.classList.add('out'); setTimeout(() => div.remove(), 320) }, 2200);
+        }
+
+        /* ═══════════════════════════════════════════════
+           CALENDAR
+        ═══════════════════════════════════════════════ */
+        let calY = NOW.getFullYear();
+        let calM = NOW.getMonth();
+        let selDate = null;
+
+        function jumpToday() { calY = NOW.getFullYear(); calM = NOW.getMonth(); selDate = NOW; renderCal(); renderDayPanel(NOW); }
+
+        function changeMonth(d) {
+            calM += d;
+            if (calM > 11) { calM = 0; calY++; } if (calM < 0) { calM = 11; calY--; }
+            renderCal();
+        }
+
+        /* Compute month-level stats for the summary strip */
+        function monthStats(y, m) {
+            let total = 0, done = 0, pend = 0, daysWithTasks = 0;
+            const dInM = new Date(y, m + 1, 0).getDate();
+            for (let d = 1; d <= dInM; d++) {
+                const k = `${y}-${pad(m + 1)}-${pad(d)}`;
+                const tasks = db[k] || [];
+                if (tasks.length) {
+                    daysWithTasks++;
+                    total += tasks.length;
+                    done += tasks.filter(t => t.status === 'done').length;
+                    pend += tasks.filter(t => t.status !== 'done').length;
+                }
+            }
+            return { total, done, pend, daysWithTasks };
+        }
+
+        function renderCal() {
+            document.getElementById('cal-month-name').textContent = M_VI[calM];
+            document.getElementById('cal-year-label').textContent = `Năm ${calY}`;
+
+            // Month summary strip
+            const ms = monthStats(calY, calM);
+            document.getElementById('cs-total').textContent = ms.total;
+            document.getElementById('cs-done').textContent = ms.done;
+            document.getElementById('cs-pend').textContent = ms.pend;
+            document.getElementById('cs-days').textContent = ms.daysWithTasks;
+
+            const grid = document.getElementById('cal-grid');
+            grid.innerHTML = '';
+
+            const first = new Date(calY, calM, 1).getDay();
+            const daysInM = new Date(calY, calM + 1, 0).getDate();
+            const daysInPrev = new Date(calY, calM, 0).getDate();
+
+            const cells = [];
+            for (let i = first - 1; i >= 0; i--)  cells.push({ d: daysInPrev - i, m: calM - 1, y: calM === 0 ? calY - 1 : calY, other: true });
+            for (let d = 1; d <= daysInM; d++)   cells.push({ d, m: calM, y: calY, other: false });
+            while (cells.length < 42) cells.push({ d: cells.length - first - daysInM + 1, m: calM + 1, y: calM === 11 ? calY + 1 : calY, other: true });
+
+            cells.forEach((c, ci) => {
+                const date = new Date(c.y, c.m, c.d);
+                const k = dk(date);
+                const isToday = k === TODAY_KEY;
+                const isSel = selDate && dk(selDate) === k;
+                const dow = ci % 7;
+                const tasks = db[k] || [];
+
+                const hasDone = tasks.some(t => t.status === 'done');
+                const hasBlocked = tasks.some(t => t.status === 'blocked');
+                const hasPending = tasks.some(t => t.status === 'todo' || t.status === 'inprog');
+                const allDone = tasks.length > 0 && tasks.every(t => t.status === 'done');
+
+                let cls = 'cal-cell';
+                if (c.other) cls += ' other';
+                else if (isToday) cls += ' today';
+                else if (isSel) cls += ' selected';
+                if (!c.other && !isToday) {
+                    if (dow === 0) cls += ' sunday';
+                    if (dow === 6) cls += ' saturday';
+                    if (allDone) cls += ' has-all-done';
+                    else if (hasBlocked) cls += ' has-blocked';
+                    else if (hasPending) cls += ' has-pending';
+                }
+
+                const el = document.createElement('div');
+                el.className = cls;
+
+                let inner = `<span>${c.d}</span>`;
+                if (!c.other && tasks.length > 0) {
+                    inner += `<span class="cal-count">${tasks.length} việc</span>`;
+                    // color bar at bottom
+                    let barClass = 'bar-gray';
+                    if (allDone) barClass = 'bar-green';
+                    else if (hasBlocked) barClass = 'bar-red';
+                    else if (hasPending) barClass = 'bar-yellow';
+                    inner += `<div class="cal-bar ${barClass}"></div>`;
+                } else if (!c.other && isToday && tasks.length === 0) {
+                    inner += `<span class="cal-count" style="opacity:.5">Hôm nay</span>`;
+                }
+
+                el.innerHTML = inner;
+                if (!c.other) {
+                    el.addEventListener('click', () => {
+                        selDate = date;
+                        renderCal();
+                        renderDayPanel(date);
+                    });
+                }
+                grid.appendChild(el);
+            });
+        }
+
+        function refreshCal() { renderCal(); }
+
+        /* ═══════════════════════════════════════════════
+           DAY PANEL
+        ═══════════════════════════════════════════════ */
+        function renderDayPanel(d) {
+            const wrap = document.getElementById('day-panel-wrap');
+            const k = dk(d);
+            const tasks = db[k] || [];
+            const s = stats(tasks);
+            const isToday = k === TODAY_KEY;
+            const isPast = d < new Date(NOW.getFullYear(), NOW.getMonth(), NOW.getDate());
+
+            // Day label short: e.g. "10 tháng 3"
+            const dayShort = `${d.getDate()} ${M_VI[d.getMonth()]}, ${d.getFullYear()}`;
+            const dayWeek = D_VI[d.getDay()];
+
+            let badge = '';
+            if (isToday) badge = `<span class="dp-badge-today">📌 Hôm nay</span>`;
+            else if (isPast) badge = `<span class="dp-badge-past">Đã qua</span>`;
+
+            // Mini stats row
+            const miniStats = `
+              <div class="dp-mini-stats">
+                <div class="dp-ms"><div class="dp-ms-dot" style="background:var(--txt2)"></div>${tasks.length} việc</div>
+                <div class="dp-ms"><div class="dp-ms-dot" style="background:var(--green)"></div>${s.done} xong</div>
+                <div class="dp-ms"><div class="dp-ms-dot" style="background:var(--yellow)"></div>${s.inprog} đang làm</div>
+              </div>
+              <div class="dp-prog-bar"><div class="dp-prog-fill" style="width:${s.pct}%"></div></div>`;
+
+            let html = `<div class="day-panel">
+              <div class="dp-banner">
+                <div class="dp-banner-top">
+                  <div>
+                    <div style="font-size:.72rem;color:var(--txt2);font-weight:500;margin-bottom:3px">${dayWeek}</div>
+                    <div class="dp-date-label">${dayShort}</div>
+                  </div>
+                  ${badge}
+                </div>
+                ${tasks.length > 0 ? miniStats : ''}
+              </div>
+              <div class="dp-add">
+                <input type="text" id="dinp-${k}"
+                  placeholder="✏️ Thêm công việc…"
+                  onkeydown="if(event.key==='Enter')addDayTask('${k}')"/>
+                <button class="dp-add-btn" onclick="addDayTask('${k}')">+ Thêm</button>
+              </div>`;
+
+            if (!tasks.length) {
+                html += `<div class="dp-empty">
+                  <span class="dp-empty-icon">📋</span>
+                  Chưa có công việc nào.<br/>Hãy thêm việc cho ngày này!
+                </div>`;
+            } else {
+                html += `<div class="dp-task-list">`;
+                tasks.forEach((t, i) => {
+                    html += `<div class="dp-task p-${t.priority || 'none'} ${t.status === 'done' ? 'completed' : ''}">
+                      <div class="priority-stripe"></div>
+                      <div class="dp-check ${t.status === 'done' ? 'done' : ''}" onclick="toggleDone('${k}',${i})"></div>
+                      <div class="dp-task-body">
+                        <div class="dp-task-text ${t.status === 'done' ? 'done' : ''}">${esc(t.text)}</div>
+                        <div class="dp-task-time">🕐 ${t.time || '--:--'}</div>
+                      </div>
+                      <button class="dp-status-btn ${SC[t.status] || 's-todo'}" onclick="openModal('${k}',${i})">${SL[t.status] || 'Chưa làm'}</button>
+                      <button class="dp-del" onclick="deleteDayTask('${k}',${i})">✕</button>
+                    </div>`;
+                });
+                html += `</div>`;
+            }
+            html += `</div>`;
+            wrap.innerHTML = html;
+        }
+
+        function addDayTask(k) {
+            const inp = document.getElementById(`dinp-${k}`);
+            const text = inp?.value.trim();
+            if (!text) { inp?.focus(); return; }
+            if (!db[k]) db[k] = [];
+            db[k].unshift({
+                id: Date.now(), text, status: 'todo', priority: 'none',
+                time: `${pad(NOW.getHours())}:${pad(NOW.getMinutes())}`
+            });
+            save(); inp.value = '';
+            renderDayPanel(new Date(k + 'T12:00:00'));
+            refreshCal();
+            if (k === TODAY_KEY) renderToday();
+            showToast('✅', 'Đã thêm công việc!');
+        }
+
+        function deleteDayTask(k, i) {
+            db[k].splice(i, 1);
+            if (!db[k].length) delete db[k];
+            save();
+            renderDayPanel(new Date(k + 'T12:00:00'));
+            refreshCal();
+            if (k === TODAY_KEY) renderToday();
+            showToast('🗑️', 'Đã xóa');
+        }
+
+        /* ═══════════════════════════════════════════════
+           TAB SWITCH
+        ═══════════════════════════════════════════════ */
+        function switchTab(tab) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.getElementById('view-' + tab).classList.add('active');
+            document.getElementById('tab-' + tab).classList.add('active');
+            if (tab === 'cal') renderCal();
+            if (tab === 'today') renderToday();
+        }
+
+        /* ═══════════════════════════════════════════════
+           INIT
+        ═══════════════════════════════════════════════ */
+        load();
+        renderToday();
+        renderCal();
+        /* ═══════════════════════════════════════════════
+           SYNC — Export / Import / URL Share
+        ═══════════════════════════════════════════════ */
+
+        // ── helpers ──────────────────────────────────────
+        function dbStats() {
+            let days = Object.keys(db).length, tasks = 0;
+            Object.values(db).forEach(arr => tasks += arr.length);
+            return { days, tasks };
+        }
+
+        function openSync() {
+            // refresh stat display
+            const s = dbStats();
+            document.getElementById('sync-days').textContent = s.days;
+            document.getElementById('sync-tasks').textContent = s.tasks;
+            // Generate share URL into textarea
+            genShareUrl();
+            document.getElementById('sync-overlay').classList.add('open');
+            switchSyncTab('share');
+        }
+        function closeSync() {
+            document.getElementById('sync-overlay').classList.remove('open');
+        }
+        document.getElementById('sync-overlay')
+            .addEventListener('click', e => { if (e.target === e.currentTarget) closeSync(); });
+
+        function switchSyncTab(t) {
+            document.querySelectorAll('.sync-tab').forEach(b => b.classList.toggle('active', b.dataset.t === t));
+            document.querySelectorAll('.sync-panel').forEach(p => p.classList.toggle('active', p.dataset.p === t));
+        }
+
+        // ── Export JSON ───────────────────────────────────
+        function exportJSON() {
+            const json = JSON.stringify(db, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `taskflow-backup-${dk(NOW)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('💾', 'Đã tải file backup!');
+        }
+
+        // ── Import JSON ───────────────────────────────────
+        function triggerImport() {
+            document.getElementById('import-file').click();
+        }
+        document.getElementById('import-file').addEventListener('change', function () {
+            const file = this.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (typeof imported !== 'object' || Array.isArray(imported))
+                        throw new Error('Invalid format');
+                    const mode = document.getElementById('import-mode').value;
+                    if (mode === 'replace') {
+                        db = imported;
+                    } else {
+                        // merge: imported tasks win if same day
+                        Object.entries(imported).forEach(([k, tasks]) => {
+                            if (!db[k]) { db[k] = tasks; }
+                            else {
+                                // merge by id
+                                const ids = new Set(db[k].map(t => t.id));
+                                tasks.forEach(t => { if (!ids.has(t.id)) db[k].push(t); });
+                            }
+                        });
+                    }
+                    save(); renderToday(); refreshCal();
+                    closeSync();
+                    showToast('✅', `Đã nhập ${dbStats().tasks} công việc!`);
+                } catch (err) {
+                    showToast('❌', 'File không hợp lệ!');
+                }
+            };
+            reader.readAsText(file);
+            this.value = '';
+        });
+
+        // ── Share URL ─────────────────────────────────────
+        function genShareUrl() {
+            try {
+                const json = JSON.stringify(db);
+                const bytes = new TextEncoder().encode(json);
+                // compress-ish: just base64
+                const b64 = btoa(String.fromCharCode(...bytes));
+                const url = location.href.split('#')[0] + '#sync=' + encodeURIComponent(b64);
+                document.getElementById('share-url-box').value = url;
+                document.getElementById('share-url-box').style.color = 'var(--txt)';
+            } catch { };
+        }
+
+        function copyShareUrl() {
+            const box = document.getElementById('share-url-box');
+            navigator.clipboard.writeText(box.value).then(() => {
+                showToast('📋', 'Đã copy link đồng bộ!');
+            }).catch(() => {
+                box.select(); document.execCommand('copy');
+                showToast('📋', 'Đã copy!');
+            });
+        }
+
+        function importFromUrl() {
+            const urlVal = document.getElementById('import-url-box').value.trim();
+            if (!urlVal) { showToast('⚠️', 'Hãy dán link vào ô trên!'); return; }
+            applyShareUrl(urlVal, true);
+        }
+
+        function applyShareUrl(url, closeAfter) {
+            try {
+                const hash = url.includes('#sync=') ? url.split('#sync=')[1] : null;
+                if (!hash) { showToast('❌', 'Link không hợp lệ!'); return; }
+                const b64 = decodeURIComponent(hash);
+                const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+                const json = new TextDecoder().decode(bytes);
+                const imported = JSON.parse(json);
+                if (typeof imported !== 'object' || Array.isArray(imported)) throw new Error();
+                db = imported;
+                save(); renderToday(); refreshCal();
+                if (closeAfter) closeSync();
+                showToast('🔄', `Đồng bộ thành công — ${dbStats().tasks} việc!`);
+            } catch {
+                showToast('❌', 'Link không hợp lệ hoặc bị hỏng!');
+            }
+        }
+
+        // ── Auto-import from URL hash on load ─────────────
+        (function checkHash() {
+            const h = location.hash;
+            if (!h.startsWith('#sync=')) return;
+            if (!confirm('Phát hiện link đồng bộ TaskFlow.\nBạn có muốn nhập dữ liệu không?')) {
+                history.replaceState(null, '', location.pathname);
+                return;
+            }
+            applyShareUrl(location.href, false);
+            history.replaceState(null, '', location.pathname);
+        })();
+    </script>
+
+    <!-- SYNC MODAL -->
+    <div class="sync-overlay" id="sync-overlay">
+        <div class="sync-modal">
+            <h4>🔄 &nbsp;Đồng bộ dữ liệu</h4>
+            <p class="sync-desc">Xuất / nhập dữ liệu hoặc tạo link chia sẻ để đồng bộ sang trình duyệt khác.</p>
+            <!-- stat -->
+            <div class="sync-stat-row">
+                <div class="sync-stat">
+                    <div class="sv" id="sync-days">0</div>
+                    <div class="sl">Ngày có việc</div>
+                </div>
+                <div class="sync-stat">
+                    <div class="sv" id="sync-tasks">0</div>
+                    <div class="sl">Tổng công việc</div>
+                </div>
+            </div>
+            <!-- tabs -->
+            <div class="sync-tabs">
+                <button class="sync-tab active" data-t="share" onclick="switchSyncTab('share')">🔗 Link chia sẻ</button>
+                <button class="sync-tab" data-t="export" onclick="switchSyncTab('export')">💾 Xuất file</button>
+                <button class="sync-tab" data-t="import" onclick="switchSyncTab('import')">📂 Nhập file</button>
+            </div>
+
+            <!-- SHARE PANEL -->
+            <div class="sync-panel active" data-p="share">
+                <p style="font-size:.78rem;color:var(--txt2);margin-bottom:10px">Link chứa toàn bộ dữ liệu — copy và mở
+                    trên trình duyệt khác hoặc máy tính khác:</p>
+                <div class="sync-action-row">
+                    <textarea class="sync-url-box" id="share-url-box" readonly
+                        placeholder="Đang tạo link..."></textarea>
+                </div>
+                <div class="sync-action-row">
+                    <button class="sync-btn" onclick="copyShareUrl()">📋 Copy link</button>
+                    <button class="sync-btn secondary" onclick="genShareUrl()" style="margin-left:6px">↺ Tạo
+                        lại</button>
+                </div>
+                <hr class="sync-divider" />
+                <p style="font-size:.78rem;color:var(--txt2);margin-bottom:8px">Hoặc dán link từ thiết bị khác vào đây
+                    để nhập:</p>
+                <div class="sync-action-row">
+                    <input type="text" class="sync-url-box" id="import-url-box" style="height:40px;resize:none"
+                        placeholder="Dán link đồng bộ vào đây…" />
+                    <button class="sync-btn" onclick="importFromUrl()" style="margin-left:8px">Nhập</button>
+                </div>
+                <p class="sync-hint"><strong>Lưu ý:</strong> Khi mở link trên trình duyệt khác, app sẽ tự hỏi có muốn
+                    đồng bộ không. Dữ liệu cũ sẽ bị thay bằng dữ liệu mới nhất.</p>
+            </div>
+
+            <!-- EXPORT PANEL -->
+            <div class="sync-panel" data-p="export">
+                <p style="font-size:.78rem;color:var(--txt2);margin-bottom:16px">Tải xuống toàn bộ dữ liệu dưới dạng
+                    file <strong>.json</strong>, sau đó dùng "Nhập file" trên trình duyệt / máy khác.</p>
+                <button class="sync-btn" onclick="exportJSON()">💾 Tải xuống file backup</button>
+                <p class="sync-hint" style="margin-top:14px"><strong>Tên file:</strong>
+                    taskflow-backup-<em>YYYY-MM-DD</em>.json · Bạn có thể mở lại bất cứ lúc nào.</p>
+            </div>
+
+            <!-- IMPORT PANEL -->
+            <div class="sync-panel" data-p="import">
+                <p style="font-size:.78rem;color:var(--txt2);margin-bottom:12px">Chọn file <strong>.json</strong> đã
+                    xuất từ thiết bị khác:</p>
+                <div style="display:flex;gap:8px;align-items:center;margin-bottom:14px">
+                    <label style="font-size:.77rem;color:var(--txt2);font-weight:500">Chế độ:</label>
+                    <select id="import-mode" class="priority-sel">
+                        <option value="replace">Thay thế toàn bộ</option>
+                        <option value="merge">Gộp (giữ dữ liệu cũ)</option>
+                    </select>
+                </div>
+                <button class="sync-btn" onclick="triggerImport()">📂 Chọn file .json</button>
+                <input type="file" id="import-file" accept=".json" style="display:none" />
+                <p class="sync-hint" style="margin-top:14px"><strong>Thay thế:</strong> Xoá sạch dữ liệu hiện tại và
+                    dùng file mới.<br /><strong>Gộp:</strong> Giữ dữ liệu cũ, thêm những việc chưa có.</p>
+            </div>
+
+            <div class="sync-close-row">
+                <button class="sync-btn secondary" onclick="closeSync()">Đóng</button>
+            </div>
+        </div>
+    </div>
+</body>
+
+</html>

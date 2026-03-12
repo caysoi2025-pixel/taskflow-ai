@@ -1,0 +1,77 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+
+@import "tailwindcss";
+
+
+:root {
+  --bg: #070a14;
+  --surface: #0f1220;
+  --surface2: #161a2e;
+  --surface3: #1e2340;
+  --border: rgba(255,255,255,.07);
+  --border2: rgba(255,255,255,.12);
+  --acc: #7c5cfc;
+  --acc2: #a78bfa;
+  --acc3: #c4b5fd;
+  --glow: rgba(124,92,252,.4);
+  --glow2: rgba(124,92,252,.15);
+  --green: #10d9a0;
+  --green-bg: rgba(16,217,160,.12);
+  --yellow: #f59e0b;
+  --yellow-bg: rgba(245,158,11,.12);
+  --red: #fb7185;
+  --red-bg: rgba(251,113,133,.12);
+  --blue: #60a5fa;
+  --blue-bg: rgba(96,165,250,.12);
+  --txt: #e2e8f8;
+  --txt2: rgba(226,232,248,.55);
+  --txt3: rgba(226,232,248,.28);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--txt);
+  min-height: 100vh;
+  background-image:
+    radial-gradient(ellipse 80% 50% at 20% -10%, rgba(124,92,252,.18), transparent),
+    radial-gradient(ellipse 60% 40% at 80% 100%, rgba(167,139,250,.1), transparent);
+}
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 4px; }
+
+/* Animations */
+@keyframes fadein {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-8px); }
+}
+@keyframes popin {
+  from { opacity: 0; transform: scale(.88); }
+  to   { opacity: 1; transform: scale(1); }
+}
+@keyframes slideIn {
+  from { opacity: 0; transform: translateX(60px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes slideOut {
+  to { opacity: 0; transform: translateX(60px); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.animate-fadein  { animation: fadein  .35s cubic-bezier(.4,0,.2,1); }
+.animate-float   { animation: float   3s ease-in-out infinite; }
+.animate-popin   { animation: popin   .22s cubic-bezier(.34,1.56,.64,1); }
+.animate-slideIn { animation: slideIn .3s  cubic-bezier(.34,1.56,.64,1); }
+.animate-slideOut{ animation: slideOut .3s ease forwards; }
+.animate-spin    { animation: spin    1s linear infinite; }
